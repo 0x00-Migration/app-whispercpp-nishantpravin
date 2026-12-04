@@ -13,28 +13,79 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Star Hunter uses acdev 1.2.3: the app backend (server.ts) runs on Bun.
-  # When changing it, run `acdev sdk update` with that acdev so .acde-sdk/ matches.
   ACDEV_VERSION: 1.2.3
-  ACDEV_DIST: https://dl.0x00.community/agentcomputer/acdev
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          submodules: recursive
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
       - name: Install acdev
+        env:
+          ACDEV_DIST: https://dl.0x00.community/agentcomputer/acdev
         run: |
-          curl -fsSL "$ACDEV_DIST/install.sh" | sh -s -- --version "$ACDEV_VERSION" --no-modify-path
+          installer="$RUNNER_TEMP/install-acdev.sh"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/0x00-Community/acdev/a232e29dee61f971d0408ff337aef6436e86ed31/scripts/release/install.sh -o "$installer"
+          echo "ff8ce6bfdce15f0e7d59e13e4a865ef4787f7d6b164e277680bd6582da8c6446  $installer" | sha256sum -c -
+          sh "$installer" --version "$ACDEV_VERSION" --no-modify-path
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
       - run: bun install --frozen-lockfile
+      - run: bun run build:web
+      - run: bun run typecheck
       - run: acdev check --platform linux
       - run: acdev build
+      - name: Verify bundled assets inside .acde
+        run: |
+          test "$(wc -c < .acde/backend/src/server.js)" -gt 20000
+          test -s .acde/backend/models/ggml-base-q5_1.bin
+          test -s .acde/backend/models/ggml-silero-v6.2.0.bin
+          test -s .acde/backend/dist/web/index.html
+          du -sh .acde
+      - name: Smoke-test built .acde backend server directly (when vendored binary is present)
+        run: |
+          if [ ! -x .acde/backend/vendor/linux-x86_64/bin/whisper-cli ]; then
+            echo "Skipping live inference smoke test until vendor/linux-x86_64/bin/whisper-cli is committed."
+            exit 0
+          fi
+          TMP_DATA="$(mktemp -d)"
+          ACDE_APP_DATA="$TMP_DATA" PORT=39872 bun .acde/backend/src/server.js >/tmp/acde-srv.log 2>&1 &
+          SRV_PID=$!
+          trap 'kill $SRV_PID 2>/dev/null || true; rm -rf "$TMP_DATA"' EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:39872/api/health >/tmp/health.json; then break; fi
+            sleep 0.2
+          done
+          cat /tmp/health.json
+          grep -q '"ok":true' /tmp/health.json
+          grep -q '"bundled":true' /tmp/health.json
+          curl -sf http://127.0.0.1:39872/ | grep -qi 'Whisper Studio'
+          EN_RESP="$(curl -sf -X POST http://127.0.0.1:39872/api/transcribe -H 'Content-Type: application/json' -d '{"fixtureId":"jfk_en","lang":"en","vad":true,"await":true}')"
+          echo "$EN_RESP" | grep -qi 'country'
+          JOB_ID="$(bun -e 'const d = JSON.parse(process.argv[1]); console.log(d.jobId)' "$EN_RESP")"
+          curl -sf "http://127.0.0.1:39872/api/jobs/${JOB_ID}/export/srt" | grep -q '00:00:'
+          curl -sf -D - -o /dev/null -H 'Range: bytes=0-511' "http://127.0.0.1:39872/api/jobs/${JOB_ID}/audio" | grep -q '206'
+          curl -sf -X POST http://127.0.0.1:39872/api/transcribe -H 'Content-Type: application/json' -d '{"fixtureId":"zh_sample","lang":"zh","vad":true,"await":true}' | grep -q '"status":"completed"'
+      - name: Run clean-environment offline ML validation (when vendored binary is present)
+        run: |
+          if [ ! -x vendor/linux-x86_64/bin/whisper-cli ]; then
+            echo "Skipping scripts/validate-ml.ts until vendor/linux-x86_64/bin/whisper-cli is committed."
+            exit 0
+          fi
+          VALIDATION_OUT=/tmp/validation-report.json bun run scripts/validate-ml.ts
+          {
+            echo "### Linux x86_64 Offline ML Validation Summary"
+            echo '```json'
+            cat /tmp/validation-report.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ github.sha }}
