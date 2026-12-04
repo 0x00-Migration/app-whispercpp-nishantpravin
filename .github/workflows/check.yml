@@ -45,16 +45,13 @@ jobs:
       - name: Verify bundled assets inside .acde
         run: |
           test "$(wc -c < .acde/backend/src/server.js)" -gt 20000
+          test -x .acde/backend/vendor/linux-x86_64/bin/whisper-cli
           test -s .acde/backend/models/ggml-base-q5_1.bin
           test -s .acde/backend/models/ggml-silero-v6.2.0.bin
           test -s .acde/backend/dist/web/index.html
           du -sh .acde
-      - name: Smoke-test built .acde backend server directly (when vendored binary is present)
+      - name: Smoke-test built .acde backend server directly
         run: |
-          if [ ! -x .acde/backend/vendor/linux-x86_64/bin/whisper-cli ]; then
-            echo "Skipping live inference smoke test until vendor/linux-x86_64/bin/whisper-cli is committed."
-            exit 0
-          fi
           TMP_DATA="$(mktemp -d)"
           ACDE_APP_DATA="$TMP_DATA" PORT=39872 bun .acde/backend/src/server.js >/tmp/acde-srv.log 2>&1 &
           SRV_PID=$!
@@ -73,12 +70,8 @@ jobs:
           curl -sf "http://127.0.0.1:39872/api/jobs/${JOB_ID}/export/srt" | grep -q '00:00:'
           curl -sf -D - -o /dev/null -H 'Range: bytes=0-511' "http://127.0.0.1:39872/api/jobs/${JOB_ID}/audio" | grep -q '206'
           curl -sf -X POST http://127.0.0.1:39872/api/transcribe -H 'Content-Type: application/json' -d '{"fixtureId":"zh_sample","lang":"zh","vad":true,"await":true}' | grep -q '"status":"completed"'
-      - name: Run clean-environment offline ML validation (when vendored binary is present)
+      - name: Run clean-environment offline ML validation
         run: |
-          if [ ! -x vendor/linux-x86_64/bin/whisper-cli ]; then
-            echo "Skipping scripts/validate-ml.ts until vendor/linux-x86_64/bin/whisper-cli is committed."
-            exit 0
-          fi
           VALIDATION_OUT=/tmp/validation-report.json bun run scripts/validate-ml.ts
           {
             echo "### Linux x86_64 Offline ML Validation Summary"

@@ -45,6 +45,19 @@ An offline Speech-to-Text and subtitling studio powered by **`ggml-org/whisper.c
 - CPU-only inference (`ggml-base-q5_1.bin` ~74M quantized parameters); single active transcription job queued sequentially to keep UI responsive.
 - Native CLI directly decodes WAV, MP3, FLAC, and OGG; `.m4a` and `.webm` uploads are converted client-side via Web Audio `AudioContext` to 16 kHz mono WAV before upload.
 
+## Linux x86_64 Validation Results (Run `47265282222`, `ubuntu-24.04`)
+
+Verified on compiled `whisper.cpp version: 1.9.6-dev` (`ggml-base-q5_1.bin` + `ggml-silero-v6.2.0.bin`):
+
+| Fixture | Language | VAD | Segments | Error Rate | Inference Latency | RTF | Output Check |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `jfk_en.wav` (`11.0 s`) | `en` | Off | `1` | `0.00%` WER (`cliParityCer`/`Wer: 0`) | `1,430 ms` | `0.13x` | Exact CLI parity; valid `.srt` (`143 B`); HTTP `206` Range |
+| `jfk_en.wav` (`11.0 s`) | `en` | On (`v6.2.0`) | `2` | `0.00%` WER | `1,432 ms` (warm p50 `1,467 ms`) | `0.13x` | SSE progress `[2, 98, 100]` |
+| `zh_sample.wav` (`4.28 s`) | `zh` | On (`v6.2.0`) | `1` | `50.0%` raw CER (Traditional/Simplified script & `base-q5_1` phonetic variance on fast speech) | `1,269 ms` | `0.296x` | Valid `.srt` |
+| `silence_only.wav` (`3.0 s`) | `auto` | On (`v6.2.0`) | `0` | `0.00%` | `85 ms` | `0.028x` | Zero hallucinated speech (`status: completed`) |
+
+- Corrupt non-audio uploads return HTTP `422 INVALID_AUDIO`; jobs persist across backend stop & restart (`persistedAfterRestart: true`); Bun backend process RSS observed at `51.3 MiB`.
+
 ## AI Tools Used
 
 - Built with assistance from Antigravity for architecture, Dopame OS packaging (`acdev 1.2.3`), TypeScript/React implementation, and validation scripts.

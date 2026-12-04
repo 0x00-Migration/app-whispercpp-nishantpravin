@@ -1,0 +1,100 @@
+{
+  "health": {
+    "ok": true,
+    "version": "whisper.cpp version: 1.9.6-dev",
+    "bundled": true,
+    "binary": "/home/runner/work/app-whispercpp-nishantpravin/app-whispercpp-nishantpravin/vendor/linux-x86_64/bin/whisper-cli",
+    "modelsOk": true,
+    "missingAssets": [],
+    "dataRoot": "/tmp/whispercpp-acde-val-yNiZfU",
+    "bundleRoot": "/home/runner/work/app-whispercpp-nishantpravin/app-whispercpp-nishantpravin"
+  },
+  "benchmark": {
+    "id": "b09e2524-8ed7-4777-b0a5-12e24f681498",
+    "engineVersion": "whisper.cpp version: 1.9.6-dev",
+    "createdAt": "2026-12-04T04:17:57.640Z",
+    "cases": [
+      {
+        "fixtureId": "jfk_en",
+        "lang": "en",
+        "vadEnabled": false,
+        "wer": 0,
+        "cer": 0,
+        "segmentCount": 1,
+        "durationMs": 11000,
+        "inferenceMs": 1430,
+        "rtf": 0.13,
+        "srtValid": true,
+        "notes": "English reference without VAD"
+      },
+      {
+        "fixtureId": "jfk_en",
+        "lang": "en",
+        "vadEnabled": true,
+        "wer": 0,
+        "cer": 0,
+        "segmentCount": 2,
+        "durationMs": 11000,
+        "inferenceMs": 1432,
+        "rtf": 0.13,
+        "srtValid": true,
+        "notes": "English reference with Silero VAD v6.2.0"
+      },
+      {
+        "fixtureId": "zh_sample",
+        "lang": "zh",
+        "vadEnabled": true,
+        "wer": 1,
+        "cer": 0.5,
+        "segmentCount": 1,
+        "durationMs": 4281,
+        "inferenceMs": 1269,
+        "rtf": 0.296,
+        "srtValid": true,
+        "notes": "Simplified Chinese AISHELL-1 sample"
+      },
+      {
+        "fixtureId": "silence_only",
+        "lang": "auto",
+        "vadEnabled": true,
+        "wer": 0,
+        "cer": 0,
+        "segmentCount": 0,
+        "durationMs": 3000,
+        "inferenceMs": 85,
+        "rtf": 0.028,
+        "srtValid": true,
+        "notes": "Silence guard with Silero VAD enabled"
+      }
+    ]
+  },
+  "summary": {
+    "cliParityExactMatch": true,
+    "cliParityWer": 0,
+    "enJfkWer": 0,
+    "zhSampleCer": 0.5,
+    "silenceVadSegments": 0,
+    "sseProgressTrace": [
+      2,
+      98,
+      100
+    ],
+    "sseMonotonic": true,
+    "sseReached100": true,
+    "srtStatus": 200,
+    "srtValid": true,
+    "srtBytes": 143,
+    "audioRangeStatus": 206,
+    "audioRangeBytes": 1024,
+    "corruptAudioStatus": 422,
+    "corruptAudioCode": "INVALID_AUDIO",
+    "warmLatenciesMs": [
+      1437,
+      1467,
+      1492
+    ],
+    "warmP50Ms": 1467,
+    "persistedAfterRestart": true,
+    "processRssMiB": 51.3
+  }
+}
