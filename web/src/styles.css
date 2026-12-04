@@ -211,6 +211,7 @@ body,
   padding: 7px 12px;
   font-size: 13px;
   font-weight: 500;
+  text-decoration: none;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -218,13 +219,18 @@ body,
   cursor: pointer;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled):not(.disabled) {
   background: var(--surface-alt);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn.disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.btn.disabled {
+  pointer-events: none;
 }
 
 .btn-primary {

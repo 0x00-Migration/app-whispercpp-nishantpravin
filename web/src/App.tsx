@@ -71,6 +71,15 @@ interface BenchmarkRun {
   cases: BenchmarkCase[]
 }
 
+const STAGE_LABELS: Record<string, string> = {
+  queued: 'Queued',
+  loading_model: 'Loading model',
+  transcribing: 'Transcribing',
+  finalizing: 'Finalizing',
+  completed: 'Completed',
+  failed: 'Failed',
+}
+
 function fmtShortStamp(ms: number): string {
   const totalSec = Math.max(0, ms / 1000)
   const mins = Math.floor(totalSec / 60)
@@ -412,7 +421,7 @@ export default function App() {
             >
               <label htmlFor="asr-file-input" className="file-label">
                 Choose or drop an audio file
-                <span className="file-hint">WAV, MP3, FLAC, OGG, M4A, WebM (max 50 MiB)</span>
+                <span className="file-hint">{'WAV, MP3, FLAC, OGG, M4A, WebM · max 50\u00A0MiB'}</span>
               </label>
               <input
                 id="asr-file-input"
@@ -596,7 +605,7 @@ export default function App() {
                   {(activeJob.status === 'queued' || activeJob.status === 'running') && (
                     <div className="progress-wrap">
                       <div className="progress-head">
-                        <span>Stage: {activeJob.stage}</span>
+                        <span>Stage: {STAGE_LABELS[activeJob.stage] || activeJob.stage}</span>
                         <span>{activeJob.progressPct}%</span>
                       </div>
                       <progress className="progress-bar" max={100} value={activeJob.progressPct} />
@@ -625,27 +634,24 @@ export default function App() {
                       >
                         Copy Timestamped
                       </button>
-                      <a
-                        className="btn btn-sm"
-                        href={`/api/jobs/${encodeURIComponent(activeJob.id)}/export/srt`}
-                        download
-                      >
-                        Export SRT
-                      </a>
-                      <a
-                        className="btn btn-sm"
-                        href={`/api/jobs/${encodeURIComponent(activeJob.id)}/export/vtt`}
-                        download
-                      >
-                        Export VTT
-                      </a>
-                      <a
-                        className="btn btn-sm"
-                        href={`/api/jobs/${encodeURIComponent(activeJob.id)}/export/txt`}
-                        download
-                      >
-                        Export TXT
-                      </a>
+                      {(['srt', 'vtt', 'txt'] as const).map((fmt) => {
+                        const ready = activeJob.status === 'completed'
+                        return (
+                          <a
+                            key={fmt}
+                            className={`btn btn-sm ${ready ? '' : 'disabled'}`}
+                            href={`/api/jobs/${encodeURIComponent(activeJob.id)}/export/${fmt}`}
+                            download
+                            aria-disabled={!ready}
+                            tabIndex={ready ? undefined : -1}
+                            onClick={(e) => {
+                              if (!ready) e.preventDefault()
+                            }}
+                          >
+                            Export {fmt.toUpperCase()}
+                          </a>
+                        )
+                      })}
                     </div>
                     <button
                       type="button"
