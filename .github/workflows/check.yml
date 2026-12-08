@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ACDEV_VERSION: 1.2.3
+  ACDEV_VERSION: 1.2.3-ces.7
 
 jobs:
   check:
@@ -29,11 +29,11 @@ jobs:
           bun-version: 1.4.5
       - name: Install acdev
         env:
-          ACDEV_DIST: https://dl.0x00.community/agentcomputer/acdev
+          ACDEV_DIST: https://dl.0x00.community/ces/acdev
         run: |
           installer="$RUNNER_TEMP/install-acdev.sh"
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/0x00-Community/acdev/a232e29dee61f971d0408ff337aef6436e86ed31/scripts/release/install.sh -o "$installer"
-          echo "ff8ce6bfdce15f0e7d59e13e4a865ef4787f7d6b164e277680bd6582da8c6446  $installer" | sha256sum -c -
+          curl -fsSL --retry 3 https://dl.0x00.community/ces/acdev/ces-7/install.sh -o "$installer"
+          echo "80ef591a24793ff4e73805d9cc7f7c3bfb99070c99879e3efb0602917dbc4088  $installer" | sha256sum -c -
           sh "$installer" --version "$ACDEV_VERSION" --no-modify-path
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
